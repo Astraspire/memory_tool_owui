@@ -20,13 +20,13 @@ The scoring and gate design (cosine + Jaccard similarity) is the author's; the r
 On its own the three tools are a memory layer. Together with the note filter they close a **self-refinement loop** with no terminal and no external cron:
 
 1. **A working model** uses **Memory Write** to log what happened in a session — decisions, lessons, open threads — the way an agent keeps a diary.
-2. **A secondary reviewer model** (a separate, lighter profile that does *not* carry the working model's system context) reads recent chat history and those diary entries. Because it starts without the system prompt's baggage, it reviews what actually happened: what worked, what didn't, what is still open.
-3. The reviewer writes its findings into a **Note** (Open WebUI's built-in notes feature — a real document, not a memory entry).
-4. The **note-injection filter** injects that note into the working model's system prompt on its next session.
+2. **A working-model reviewer run** (the same model, on schedule) reads recent chat history and overwrites its **diary note** (its improvement log) with a first-person review: what worked, what broke, the fix, what to improve next.
+3. **A secondary reviewer model** (a separate, lighter profile that does *not* carry the working model's system context and never reads chat history) takes the diary note as its evidence and cross-references it against the memory store.
+4. That reviewer rewrites a **directive note** (Open WebUI Notes — a real document, not a memory entry), and the **note-injection filter** injects it into the working model's system prompt on its next session.
 
-The decoupling is the point: the review process (notes + injection) is separate from the model that consumes the review, so a model's self-corrections are not polluted by the context it wrote. Automations (schedule, cadence, which model reviews) are deliberately left to the user — Open WebUI tasks or a cron job on your own box can drive step 2; nothing in this repo requires them.
+The decoupling is the point: the review process (diary + notes + injection) is separate from the model that consumes the review, so a model's self-corrections are not polluted by the context it wrote. The `sandman/` folder ships the full reviewer configuration and its protocols; automations (schedule, cadence) are deliberately left to the user — Open WebUI's own scheduling or a cron job can drive them; nothing in this repo requires them.
 
-This setup originally ran nightly as part of a personal system called the "Sandman functions," where a reviewer model audited memories and directives against recent chat history each night. The repo keeps the tools and the injection path; the scheduling is yours to wire up.
+This setup originally ran nightly as part of a personal system called the "Sandman functions." The repo keeps the tools, the injection path, and the ready-made reviewer config; the scheduling is yours to wire up.
 
 The loop is especially useful for **small models** and for people **without a terminal set up**: it delivers a very similar self-refinement experience using only Open WebUI's own features.
 
@@ -70,7 +70,7 @@ The audit output is meant to be read by you or by a reviewer model — it propos
 
 ### Installing the tools
 
-1. Open WebUI → **Admin Panel → Tools → Functions** (or **Functions** in newer builds).
+1. Open WebUI → **Admin Panel → Tools → Functions** (or **Functions** in newer builds). See the [tools documentation](https://docs.openwebui.com/features/tools/) and [functions documentation](https://docs.openwebui.com/features/functions).
 2. Create a new **Tool**, paste the entire contents of the `.py` file, save.
 3. Repeat for each of the three tools.
 4. Attach the tools to a model or workspace the way you would any Open WebUI tool.
@@ -89,6 +89,8 @@ The filter ships as `note-injection-filter/function-note_injection_filter.json` 
 2. Open the filter's **UserValves** and paste the ID(s) of the Note(s) you want injected (`note_id_1` … `note_id_5`).
 3. The filter enforces note ownership: it only injects notes belonging to the requesting user, so pasting someone else's note ID does nothing.
 4. Optional safety cap: `max_chars_per_note` truncates each injected note (0 = no limit). Notes are injected in full — Open WebUI does not chunk or retrieve Notes the way it does Knowledge.
+
+Notes themselves are Open WebUI's built-in feature — see the [notes documentation](https://docs.openwebui.com/features/notes), including the built-in note tools (`view_note`, `replace_note_content`) used by the sandman protocols.
 
 To get a note's ID: open the note in Open WebUI and copy it from the URL (or the note's info panel, depending on version).
 
@@ -120,14 +122,25 @@ memory_tool_owui/
     ├── system-prompt.md                         # reviewer-model system prompt
     └── automations/
         ├── improvement-log-protocol.md          # working model writes its own improvement log
-        ├── philosophy-revision-protocol.md      # reviewer revises the core principles note
+        ├── directive-revision-protocol.md       # reviewer revises the agent-directives note (primary)
+        ├── philosophy-revision-protocol.md      # reviewer revises a philosophical-values note (secondary)
         └── memory-cleanup-protocol.md           # reviewer deduplicates and cleans the memory store
 ```
 
-The `sandman/` folder contains a complete, ready-to-import reviewer configuration that closes the loop: three nightly protocols (improvement log, philosophy revision, memory cleanup) plus the reviewer's system prompt. See `sandman/README.md` for setup.
+The `sandman/` folder contains a complete, ready-to-import reviewer configuration that closes the loop: nightly protocols (improvement log, directive revision — primary option, philosophy revision — secondary option, memory cleanup) plus the reviewer's system prompt. See `sandman/README.md` for setup.
 
 ## Compatibility and notes
 
 - Built for Open WebUI v0.10.x; the tools degrade gracefully (HTTP fallback) if internal imports change between versions.
 - The tools are per-user: every gate and every injected note is configured through UserValves, so one install serves multiple users safely.
 - Design scope note: the scoring/gating design is the author's; implementation assistance and everything outside the tools belong to Open WebUI's infrastructure.
+
+## Open WebUI references
+
+Everything here runs on [Open WebUI](https://github.com/open-webui/open-webui) — credit where it's due:
+
+- **Main repository:** <https://github.com/open-webui/open-webui>
+- **Functions** (filters like the note-injection one; import/export, UserValves): <https://docs.openwebui.com/features/functions>
+- **Tools:** <https://docs.openwebui.com/features/tools/>
+- **Notes & note tools:** <https://docs.openwebui.com/features/notes>
+- **API quickstart** (driving the loop from outside the app): <https://docs.openwebui.com/reference/api>

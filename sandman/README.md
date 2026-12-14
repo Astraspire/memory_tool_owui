@@ -21,7 +21,7 @@ sandman/
 
 - The **working model** (your main assistant) has full system context and chat-history access. On schedule it runs the **improvement-log protocol**: it reads recent chats and overwrites its diary note (also called the improvement log — same thing) with a first-person review entry: timeline, what broke, the exact fix for each failure, and a prioritized "what to improve next" list.
 - The **Sandman** (a separate, lighter profile whose only system context is the Sandman prompt) never searches chats. Its evidence is the diary note the working model just wrote, cross-referenced against the memory store. It runs one revision protocol (see below) and the memory-cleanup protocol.
-- The **note-injection filter** (in `note-injection-filter/`) injects the revised note into the working model's system prompt at the start of every chat.
+- The **note-injection filter** (in `note-injection-filter/`) injects the revised note into the working model's system prompt at the start of every chat. Filters are Open WebUI [functions](https://docs.openwebui.com/features/functions) — import the export via **Settings > Functions > Import JSON**.
 
 The result: every night the working model's operating directives are re-tuned against a distilled record of what actually happened — with no terminal, no external cron, and no human in the loop except the initial setup.
 
@@ -62,7 +62,7 @@ Copy each note's ID (from its URL or info panel). You will need both IDs below. 
 - Create a new model/profile in Open WebUI. Its ONLY system context is `system-prompt.md` — no working-model system prompt, no chat-history habit. The decoupling is the point.
 - Replace `{{USER_NAME}}` in the prompt or remove that line.
 - Tool access — note what is deliberately absent:
-  - Note viewing (`view_note`) for the diary and directive notes.
+  - Note viewing (`view_note`) for the diary and directive notes — part of Open WebUI's built-in [Notes tool category](https://docs.openwebui.com/features/notes).
   - The **Memory Recall** tool (read-only cross-referencing) plus, for the cleanup protocol, the memory mutation tools (`update_fact`, `save_key_fact`, `batch_delete_memories` or equivalents in your setup).
   - **NOT** `search_chats` / `view_chat` — the Sandman does not read chat history. The diary already contains what happened.
 - Paste your chosen revision protocol (`directive-revision-protocol.md` or `philosophy-revision-protocol.md`) and the **memory-cleanup protocol** (`memory-cleanup-protocol.md`) as its nightly task prompts. Replace the note-ID placeholders.
@@ -72,7 +72,7 @@ Copy each note's ID (from its URL or info panel). You will need both IDs below. 
 Order matters: diary first, revision second.
 
 - Example cadence: improvement log at 02:00, directive revision at 03:00, memory cleanup at 03:30.
-- Any scheduler works. In Open WebUI, an automation with a prompt action sending the protocol text is the zero-setup option; outside Open WebUI, a cron job calling the API works the same way.
+- Any scheduler works. In Open WebUI, an automation with a prompt action sending the protocol text is the zero-setup option (see the [API quickstart](https://docs.openwebui.com/reference/api) if you want to trigger it from outside); a cron job calling the API works the same way.
 
 ### 5. Notes on customization
 
@@ -80,3 +80,11 @@ Order matters: diary first, revision second.
 - Tool names in the protocols (`replace_note_content`, `recall_and_rerank_relevant_directives`, etc.) assume the tools available in your setup. If a tool is absent, the protocol says to skip that step — adjust as needed.
 - The revision protocols' final-output string ("*yawn* Good morning, world!") is a completion signal so you can tell a run finished cleanly. Change it to whatever you like.
 - This setup originally ran nightly as part of a personal system the author called the "Sandman functions." The name stuck; you can rename the reviewer profile whatever fits your setup.
+
+## Open WebUI references
+
+This whole setup runs on [Open WebUI](https://github.com/open-webui/open-webui). Relevant docs:
+
+- **Functions** (the note-injection filter; import/export, UserValves): <https://docs.openwebui.com/features/functions>
+- **Notes & note tools** (`view_note`, `replace_note_content`, Notes tool category): <https://docs.openwebui.com/features/notes>
+- **API quickstart** (triggering the loop from outside Open WebUI): <https://docs.openwebui.com/reference/api>
