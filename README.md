@@ -1,6 +1,6 @@
 # memory_tool_owui
 
-A three-tool memory system for Open WebUI plus a note-injection filter, built for small local models (4B/9B class) and self-hosted setups — and good enough to give almost any model a self-refinement loop without a terminal or external automation.
+A three-tool memory system for Open WebUI plus a note-injection filter, built for small local models (4B/9B class) and self-hosted setups — and an experimental method to give almost any model a self-refinement loop without a terminal or external automation.
 
 The tools work in tandem:
 
